@@ -2,8 +2,7 @@
 // The page is fetched fresh whenever there's signal (falling back to the saved copy after a few seconds on a weak one);
 // everything else is served from the saved copy and refreshed in the background. House data isn't cached here:
 // the page keeps its own copy of the last data it loaded. Bump VERSION to drop old copies.
-const VERSION = 'ski-lease-v5';
-const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+const VERSION = 'ski-lease-lab-v1';
 const SHELL = ['./', 'qrcode.js', 'manifest.webmanifest', 'house-mark.svg', 'scene.webp', 'lexend-400.woff', 'lexend-600.woff', 'lexend-700.woff', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'privacy.html'];
 const PAGE_TIMEOUT_MS = 4000;
 
@@ -11,7 +10,6 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     await c.addAll(SHELL);
-    try { await c.add(new Request(SUPABASE_JS, { mode: 'cors' })); } catch (err) { /* cached on first use instead */ }
     await self.skipWaiting();
   })());
 });
@@ -49,7 +47,7 @@ self.addEventListener('fetch', (e) => {
       && (url.pathname === scope.pathname || url.pathname === scope.pathname + 'index.html')) {
     return e.respondWith(pageFirst(req));
   }
-  if ((url.origin === location.origin && url.pathname.startsWith(scope.pathname)) || url.href === SUPABASE_JS) {
+  if ((url.origin === location.origin && url.pathname.startsWith(scope.pathname))) {
     return e.respondWith(savedFirst(req));
   }
 });

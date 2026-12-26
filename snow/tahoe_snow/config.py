@@ -1,11 +1,13 @@
+# Cabin modification, 2026-12-26. Use local data and a combined region list.
 """Resorts, stations, model names, and paths."""
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
-CACHE = ROOT / ".cache"
+WORK = Path(os.environ.get("SNOW_WORK", ROOT))
+DATA = WORK / "data"
+CACHE = WORK / ".cache"
 RAW = CACHE / "raw"
 TABLES = CACHE / "tables"
 MODELS = ROOT / "models"
@@ -1727,6 +1729,8 @@ ALL_REGIONS = {
 # collector's share; ALL_REGIONS and ALL_RESORTS are every region and mountain there is.
 COLLECTOR = os.environ.get("SNOW_COLLECTOR", "main")
 REGIONS = {key: region for key, region in ALL_REGIONS.items() if region.collector == COLLECTOR}
+if os.environ.get("SNOW_REGIONS"):
+    REGIONS = {key: ALL_REGIONS[key] for key in os.environ["SNOW_REGIONS"].split(",")}
 RESORTS = {key: resort for key, resort in ALL_RESORTS.items() if resort.region in REGIONS}
 
 

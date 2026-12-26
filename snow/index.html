@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Cabin modification, 2026-12-26. Use local data and a combined region list. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <title>Turbo Snow</title>
@@ -14,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Turbo Snow">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161a1f" media="(prefers-color-scheme: dark)">
-<meta property="og:image" content="https://livefreeandfly.org/snow/icons/icon-512.png">
+<meta property="og:image" content="/snow/icons/icon-512.png">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <style>
 :root{
@@ -128,7 +129,7 @@ a{color:inherit}
 .hosted .hostback::before{content:"";position:absolute;left:-1px;top:50%;width:10px;height:16px;margin-top:-8px;background:var(--host-fill,var(--accent));
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath d='M8 2 2.5 8 8 14' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath d='M8 2 2.5 8 8 14' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}   /* a drawn chevron, not a rotated box: a turned box shows a hairline through it on some screens */
-.hosted .hostback i{display:block;width:17px;height:24px;margin-left:10px;transform:translateY(-4px);background:var(--host-fill,var(--accent));-webkit-mask:url(../cabin/house-mark.svg) center/contain no-repeat;mask:url(../cabin/house-mark.svg) center/contain no-repeat}
+.hosted .hostback i{display:block;width:17px;height:24px;margin-left:10px;transform:translateY(-4px);background:var(--host-fill,var(--accent));-webkit-mask:url(icons/mark.svg) center/contain no-repeat;mask:url(icons/mark.svg) center/contain no-repeat}
 .hosted .brand h1{grid-column:2;grid-row:1}
 .hosted .brand .setbtn{grid-column:3;grid-row:1;justify-self:end;margin-right:72px}
 .hosted .brand .regionpick{grid-column:3;grid-row:1;margin-right:3.5px}
@@ -3695,15 +3696,7 @@ async function sugarBowlFeed() {
 // GitHub runs the scheduled job when it can, which on a busy day is hours apart rather than every five minutes, so a
 // file past the live window is still shown, plainly marked "As of <time>", up to STATUS_OLDEST_MIN old.
 const STATUS_FRESH_MIN = 30, STATUS_OLDEST_MIN = 12 * 60;
-const publishedFeed = (file, key) => async () => {
-  const url = DEVELOPING ? `data/${file}` : `https://raw.githubusercontent.com/${REPO}/snow-lifts/${file}`;
-  const status = await getJsonLive(url);
-  const age = Date.now() - new Date(status.updated);
-  if (age > STATUS_OLDEST_MIN * 6e4) throw new Error("No recent status");
-  // A fresh file with nothing for this mountain is a resort that has posted no lifts yet (before its season), not a failure.
-  if (!status.resorts[key]) throw Object.assign(new Error("Not posted"), {notPosted: true});
-  return {...status.resorts[key], aged: age > STATUS_FRESH_MIN * 6e4};
-};
+const publishedFeed = () => async () => { throw new Error("No local lift feed"); };
 const FEED_LOADERS = {sierra: sierraFeed, mtrose: mtRoseFeed, sugarbowl: sugarBowlFeed, heavenly: publishedFeed("resort_status.json", "heavenly"), northstar: publishedFeed("resort_status.json", "northstar"),
   kirkwood: publishedFeed("resort_status.json", "kirkwood"), homewood: publishedFeed("homewood.json", "homewood"),
   boreal: publishedFeed("boreal.json", "boreal"),
@@ -3997,19 +3990,7 @@ document.addEventListener("click", (e) => {
 // a signal and that file is newer than the one it last took, everything saved before is dropped and the new file's
 // answers and photographs are saved in its place, so every zone can be read with no signal and nothing piles up.
 const AVY_BUNDLE_KEY = "turbo-snow.avybundle";
-async function saveAvyBundle() {
-  if (!window.caches || !navigator.onLine) return;
-  try {
-    const bundle = await getJson(`https://raw.githubusercontent.com/${REPO}/snow-avy/bundle.json`);
-    if (!bundle.built || remembered(AVY_BUNDLE_KEY) === bundle.built) return;
-    const store = await caches.open(AVY_SAVED);
-    for (const old of await store.keys()) await store.delete(old);
-    for (const [url, answer] of Object.entries(bundle.entries || {})) await store.put(url, new Response(JSON.stringify(answer), {headers: {"Content-Type": "application/json"}}));
-    // Another site's pictures can be saved but not read, so each is stored as it comes; one that fails is skipped.
-    for (const url of bundle.photos || []) await fetch(url, {mode: "no-cors"}).then((picture) => store.put(url, picture)).catch(() => {});
-    try { localStorage.setItem(AVY_BUNDLE_KEY, bundle.built); } catch (error) { /* private browsing: it is fetched again next time */ }
-  } catch (error) { /* no file yet, or no signal after all: what is saved stays */ }
-}
+function saveAvyBundle() {}
 // ---------- the resort's own report ----------
 // Some resorts publish their morning report in the feed their lift status comes from: how they describe the surface,
 // what their stakes measured, how many runs they groomed, and a few paragraphs in their own words. It is shown as
@@ -6816,10 +6797,10 @@ function chooseMountain(key, open) {
 // The forecast is republished every few hours to its own branch. Asking for the branch's current commit first
 // and loading the files by that commit avoids GitHub's file cache, which can lag by many minutes. The commit is asked
 // for again after ten minutes, so a region opened later in a long visit is not read from an old one.
-const REPO = "N955PK/livefreeandfly", DATA_BRANCH = "snow-data", COMMIT_KEEP_MS = 10 * 60 * 1000;
+const DATA_BRANCH = "local";
 // Each collector publishes its regions on a branch of its own, with its own index. The first collector's is
 // DATA_BRANCH; the others are named here with the folder their files sit in when developing (data/<folder>/).
-const MORE_BRANCHES = {"snow-data-canada": "canada", "snow-data-west": "west", "snow-data-north": "north", "snow-data-east": "east"};
+const MORE_BRANCHES = {};
 // The branch each region's forecast is on, where that is not DATA_BRANCH: filled in as the indexes are read.
 const branchOf = {};
 // On a weak signal a request can hang for minutes without ever failing, and the saved copy is only used once it does.
@@ -6827,7 +6808,7 @@ const branchOf = {};
 // last copy saved on this phone is shown instead.
 // The page reads its files from the working folder only when it is being developed, served from a port on this
 // machine. An app that wraps the page serves it from "localhost" with no port, and must read the published files.
-const DEVELOPING = location.hostname === "localhost" && location.port !== "";
+const DEVELOPING = true;
 // A request given this signal is given up after so long.
 const within = (ms) => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 const COMMIT_DEADLINE_MS = 3000;
@@ -6835,36 +6816,11 @@ const loadForecast = (url, signal) => fetch(url, {cache: "no-store", signal}).th
 // One ask covers every data branch: their names all begin "snow-data", and GitHub lists the branches that share a
 // beginning in a single answer. It allows a phone's address sixty asks an hour, so five a launch ran out on shared
 // Wi-Fi; a file whose commit cannot be had is read by its branch's name instead (see published).
-let commitAsk = null, commitAskedAt = 0;
-function dataCommit(branch = DATA_BRANCH) {
-  if (!commitAsk || Date.now() - commitAskedAt > COMMIT_KEEP_MS) {
-    commitAskedAt = Date.now();
-    // The ask has a short deadline of its own: left to hang, it would hold up every file behind it.
-    // A failed ask is forgotten, so the next file asks again rather than failing for ten minutes.
-    const ask = loadForecast(`https://api.github.com/repos/${REPO}/git/matching-refs/heads/${DATA_BRANCH}`, within(COMMIT_DEADLINE_MS))
-      .then((refs) => Object.fromEntries(refs.map((ref) => [ref.ref.replace("refs/heads/", ""), ref.object.sha])))
-      .catch((error) => { if (commitAsk === ask) commitAsk = null; throw error; });
-    commitAsk = ask;
-  }
-  return commitAsk.then((commits) => { if (!commits[branch]) throw new Error(`no commit for ${branch}`); return commits[branch]; });
-}
-// One published file: index.json, forecast/<region>.json, or (data published before regions had files of their
-// own) forecast.json.
-// While savedOnly is set nothing is asked of the network, so every reader below falls back to its saved copy at once
-// (see openSavedFirst).
 let savedOnly = false;
-async function published(path, branch = DATA_BRANCH) {
+async function published(path) {
   if (savedOnly) throw new Error("saved copies first");
-  if (DEVELOPING) return loadForecast(`data/${branch === DATA_BRANCH ? "" : `${MORE_BRANCHES[branch]}/`}${path}`);
-  // Each request has its own deadline, counted from when it starts, so the second is not already spent by the first.
-  try {
-    const commit = await dataCommit(branch);
-    return await loadForecast(`https://raw.githubusercontent.com/${REPO}/${commit}/${path}`, within(FORECAST_DEADLINE_MS));
-  } catch (error) {
-    return loadForecast(`https://raw.githubusercontent.com/${REPO}/${branch}/${path}`, within(FORECAST_DEADLINE_MS));
-  }
+  return loadForecast("data/" + path, within(FORECAST_DEADLINE_MS));
 }
-// The last copy of each file this device loaded is kept on it, so the page still has something to show with no signal.
 const SAVED_FORECAST = "sierra-snow-data", SAVED_AS = "forecast";
 let offlineCopy = false;
 const saveCopy = (name, value) => { if (window.caches) caches.open(SAVED_FORECAST).then((c) => c.put(name, new Response(JSON.stringify(value), {headers: {"Content-Type": "application/json"}}))).catch(() => {}); };
@@ -6979,7 +6935,7 @@ async function warmRegions() {
 }
 let noForecast = false;
 window.addEventListener("online", () => { if (noForecast) location.reload(); else { retrySaved(); if (regionMiss) setRegion(regionMiss); } });
-if ("serviceWorker" in navigator && (location.protocol === "https:" || new URLSearchParams(location.search).has("sw"))) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 // The opening screen stays until the page, the map and everything drawn on the map (roads, avalanche zones and so the
 // whole block of buttons, and the resorts' own depths on the labels) are ready, so nothing arrives after it lifts. A slow source holds it up 4 seconds at most
 // once the map is built, and the screen goes after 8 seconds whatever happens.

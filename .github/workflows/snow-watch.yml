@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   watch:
+    if: github.repository == 'N955PK/livefreeandfly'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

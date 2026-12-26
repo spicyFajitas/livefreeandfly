@@ -1,0 +1,55 @@
+---
+name: Cabin homelab
+on:
+  pull_request:
+    paths: [ 'cabin/**', 'snow/**', 'homelab/**', '.github/workflows/cabin-homelab.yml', '.dockerignore' ]
+  push:
+    branches: [ main ]
+    paths: [ 'cabin/**', 'snow/**', 'homelab/**', '.github/workflows/cabin-homelab.yml', '.dockerignore' ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts && npm test
+        working-directory: homelab
+      - run: python3 -B homelab/snow_test.py
+  images:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: cabin
+            file: homelab/Dockerfile
+          - image: cabin-snow
+            file: homelab/snow/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/spicyfajitas/${{ matrix.image }}:1.0.${{ github.run_number }}
+            ghcr.io/spicyfajitas/${{ matrix.image }}:sha-${{ github.sha }}

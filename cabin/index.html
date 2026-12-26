@@ -455,22 +455,10 @@ input[type="checkbox"]{display:inline-block;width:24px;height:24px;min-height:24
 (() => {
 'use strict';
 
-/* ------------------------------------------------------------------
-   Setup: paste your Supabase project URL and anon key here to go live.
-   Left blank, the app runs on sample data kept in this browser only.
-   The anon key is safe to publish; row-level security in schema.sql
-   is what keeps house data to members.
-------------------------------------------------------------------- */
-const CONFIG = {
-  supabaseUrl: 'https://lzbvkrqdrizgnwpbname.supabase.co',
-  supabaseAnonKey: 'sb_publishable_AfcKk4cO5zTDNSsZThrRHA_kLq8YzYa'
-};
-const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
-// The browser refuses the file if its contents ever differ from this hash. Update both together when bumping the version.
-const SUPABASE_SRI = 'sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o';
-const CAL_FN = CONFIG.supabaseUrl ? CONFIG.supabaseUrl.replace(/\/$/, '') + '/functions/v1/calendar' : '';
+// Homelab adaptation, 2026-12-26. Authentication and data stay on this origin.
+const CAL_FN = location.origin + '/calendar';
 const LIVE_CACHE = 'cabin-live-cache-v1';                                  // the last house data this device loaded, for offline use
-const LIVE = !!(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
+const LIVE = true;
 const KEY = 'cabin-time-demo-v1';
 const PALETTE = ['#39d0a4','#3aa8ff','#ffa32e','#d95ce8','#e8d34f','#8f9bff','#ff5c39','#5fd0e8','#b5e05a','#ff8fb1'];
 const VIEWS = ['nights','money','house','snow'];
@@ -617,23 +605,21 @@ const Local = {
   async remove(){ persist(); }
 };
 
-/* ---------- data: live (Supabase) ---------- */
-let sb = null, sessionEmail = null;
+/* ---------- data: homelab ---------- */
+let sessionEmail = null;
+async function localRequest(path, body){
+  const response = await fetch(path, body ? {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  } : {cache:'no-store'});
+  if (response.status === 401) { unstash(); location.replace('/cabin/'); throw Error('Sign in again'); }
+  if (!response.ok) throw Error('Cabin request failed (' + response.status + ')');
+  return response.json();
+}
 const Live = {
-  init(){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = SUPABASE_JS; s.integrity = SUPABASE_SRI; s.crossOrigin = 'anonymous';
-    s.onload = () => { sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey); ok(); };
-    s.onerror = () => no(new Error('Could not load Supabase')); document.head.appendChild(s); }); },
-  async load(){
-    const r = await Promise.all(['members','stays','expenses','payments','house'].map(t => sb.from(t).select('*')));
-    for (const x of r) if (x.error) throw x.error;
-    // Optional: the calendar link exists only once 20261119_calendar_feed.sql has been run.
-    const cal = await sb.from('calendar_tokens').select('token').maybeSingle();
-    return { members:r[0].data, stays:r[1].data, expenses:r[2].data, payments:r[3].data, house:r[4].data[0] || {id:1},
-      calToken: cal.error ? undefined : (cal.data && cal.data.token) || null };
-  },
-  async upsert(t, row){ const { error } = await sb.from(t).upsert(row); if (error) throw error; },
-  async patch(t, id, fields){ const { error } = await sb.from(t).update(fields).eq('id', id); if (error) throw error; },
-  async remove(t, id){ const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; }
+  load: () => localRequest('/api'),
+  upsert: (table,row) => localRequest('/api',{op:'add',table,row}),
+  patch: (table,key,row) => localRequest('/api',{op:'edit',table,key,row}),
+  remove: (table,key) => localRequest('/api',{op:'delete',table,key})
 };
 const backend = LIVE ? Live : Local;
 
@@ -1757,9 +1743,8 @@ const actions = {
   'install-hide'(){ installHide(); },
   async 'cal-make'(){
     if (blockedOffline()) return;
-    const { data, error } = await sb.from('calendar_tokens').upsert({ member_id:S.me.id }, { onConflict:'member_id' }).select('token').single();
-    if (error){ console.error(error); return toast('Couldn’t make the link. Try again.'); }
-    S.calToken = data.token; refreshCal();
+    try { S.calToken = (await localRequest('/api',{op:'calendar'})).token; refreshCal(); }
+    catch { toast('Couldn’t make the link. Try again.'); }
   },
   async 'cal-copy'(){
     try { await navigator.clipboard.writeText(calUrl()); toast('Calendar link copied'); }
@@ -1769,10 +1754,8 @@ const actions = {
     if (blockedOffline()) return;
     if (!await confirmBox(`<h2>Get a new link?</h2><p class="sub">Calendars using the old link stop updating. You’ll need to add the new one again.</p>
       <div class="actions"><button class="btn" data-confirm="no">Keep this link</button><button class="btn primary" data-confirm="yes">New link</button></div>`)) return;
-    const token = crypto.randomUUID();
-    const { error } = await sb.from('calendar_tokens').update({ token }).eq('member_id', S.me.id);
-    if (error){ console.error(error); return toast('Couldn’t change the link. Try again.'); }
-    S.calToken = token; refreshCal(); toast('New calendar link ready');
+    try { S.calToken = (await localRequest('/api',{op:'rotate'})).token; refreshCal(); toast('New calendar link ready'); }
+    catch { toast('Couldn’t change the link. Try again.'); }
   },
   tab(el){ go(el.dataset.view); },
   plus(el){ openSheet(sheetPlus(), el && el.dataset.from === 'tab' ? {type:'plus', rise:true} : {type:'plus', top:true}); },
@@ -2013,11 +1996,11 @@ const actions = {
   async signout(){
     if (S.me && !await confirmBox(`<h2>Sign out?</h2><p class="sub">You’ll need to sign in with Google again to get back in.</p>
       <div class="actions"><button class="btn" data-confirm="no">Stay signed in</button><button class="btn primary" data-confirm="yes">Sign out</button></div>`)) return;
-    unlisten(); unstash(); if (sb) await sb.auth.signOut(); sessionEmail = null; S.offline = null; S.gate = 'signin'; render();
+    await localRequest('/logout', {});
+    unlisten(); unstash(); location.replace('/cabin/');
   },
   async google(){
-    const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname } });
-    if (error){ console.error(error); $('#err').textContent = 'Google sign-in didn’t start. ' + (error.message || ''); }
+    location.assign('/login');
   },
   retry(){ start(); }
 };
@@ -2509,19 +2492,12 @@ async function start(){
   if (back.get('error_description')){ S.authErr = 'Sign-in didn’t finish: ' + back.get('error_description').replace(/\+/g, ' '); history.replaceState(null, '', location.pathname); }
   S.gate = 'loading';
   // Show the last house this phone loaded right away, then refresh it quietly below.
-  if (LIVE && useStash()){ S.offline = null; S.gate = null; if (firstLoad){ S.month = defaultMonth(); S.loaded = true; S.dayStamp = iso(today()); } }
+  if (!navigator.onLine && LIVE && useStash()){ if (firstLoad){ S.month = defaultMonth(); S.loaded = true; S.dayStamp = iso(today()); } }
   render();
   try {
     if (LIVE){
-      if (!sb){
-        await Live.init();
-        sb.auth.onAuthStateChange((ev, session) => { const em = session && session.user && session.user.email || null;
-          if (em !== sessionEmail && (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT')){ sessionEmail = em; setTimeout(start, 0); } });
-      }
-      const { data } = await sb.auth.getSession();
-      sessionEmail = data.session && data.session.user.email || null;
-      // With no signal an expired session can't refresh, so fall back to this device's copy rather than the sign-in page.
-      if (!sessionEmail && !navigator.onLine && stashed()) throw new Error('Offline');
+      const session = await localRequest('/session');
+      sessionEmail = session.email;
       if (!sessionEmail){ unstash(); S.gate = 'signin'; return render(); }
     }
     await reload(); if (!LIVE) persist();
@@ -2537,16 +2513,16 @@ window.addEventListener('online', () => { if (S.offline || S.gate === 'error') s
 window.addEventListener('offline', () => { checkSnowSaved().then(() => { if (S.view === 'snow') render(); }); });
 window.addEventListener('resize', () => { if (S.view === 'snow' && !$('#snowframe').hidden) showSnow(true); });
 
-// Live updates: Supabase tells the page when anyone changes something, and it reloads.
-// It waits while a panel is open or a finger is on the calendar, so nothing moves under someone mid-task.
+// Homelab sends only a change signal. Reload the rows under the current user's policies.
 let channel = null, liveT = 0;
 function listen(){
-  if (!LIVE || !sb || !S.me || channel) return;
-  channel = sb.channel('house');
-  for (const table of ['members','stays','expenses','payments','house']) channel.on('postgres_changes', { event:'*', schema:'public', table }, changed);
-  channel.subscribe();
+  if (!LIVE || !S.me || channel) return;
+  channel = new EventSource('/changes');
+  channel.onmessage = changed;
+  channel.onopen = changed;
+  channel.onerror = () => { if (channel?.readyState === EventSource.CLOSED) { unlisten(); start(); } };
 }
-function unlisten(){ if (channel && sb) sb.removeChannel(channel); channel = null; }
+function unlisten(){ channel?.close(); channel = null; }
 function changed(){
   clearTimeout(liveT);
   liveT = setTimeout(() => {

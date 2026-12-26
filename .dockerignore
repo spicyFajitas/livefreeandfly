@@ -1,0 +1,16 @@
+*
+!cabin/
+!cabin/**
+!homelab/
+!homelab/**
+!snow/
+!snow/**
+!LICENSE
+**/node_modules
+**/__pycache__
+**/.cache
+**/.env*
+snow/data/archive/
+snow/data/forecast/
+snow/data/index.json
+snow/data/forecast.json
