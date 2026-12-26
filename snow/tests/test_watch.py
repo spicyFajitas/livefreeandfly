@@ -40,10 +40,17 @@ def test_every_region_is_looked_for_on_its_own_collectors_branch():
     assert sorted(key for keys in branches.values() for key in keys) == sorted(config.ALL_REGIONS)
     assert "tahoe" in branches["snow-data"] and "quebec" in branches["snow-data-east"]
     assert all(config.ALL_REGIONS[key].collector == "canada" for key in branches["snow-data-canada"])
-    # The page reads the same branches, by the same names.
+
+
+def test_homelab_page_reads_one_local_index_and_local_region_forecasts():
     page = (Path(__file__).resolve().parents[1] / "index.html").read_text()
-    assert 'DATA_BRANCH = "snow-data"' in page
-    assert all(f'"{branch}"' in page for branch in BRANCHES[1:])
+    assert 'DATA_BRANCH = "local"' in page
+    assert 'const MORE_BRANCHES = {}' in page
+    assert 'published("index.json"' in page
+    assert 'published(`forecast/${key}.json`' in page
+    assert 'loadForecast("data/" + path,' in page
+    assert "api.github.com" not in page
+    assert "raw.githubusercontent.com" not in page
 
 
 def test_nothing_is_said_while_everything_is_in_date():
