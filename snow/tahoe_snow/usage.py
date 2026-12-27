@@ -107,7 +107,8 @@ def check(fail_over: float, path: Path = LEDGER) -> int:
 def estimate(ledger: list, region: str) -> float:
     """What a run of ``region`` is expected to cost: the average of its last three runs in the ledger, or, with
     none, its mountains at the measured cost of one."""
-    recent = [row["calls"] for row in ledger if row.get("region") == region][-3:]
+    recent = [row["calls"] for row in ledger if row.get("region") == region
+              and not row.get("resort") and not row.get("reused")][-3:]
     if recent:
         return sum(recent) / len(recent)
     return round(pulls(region) * resort_run_calls(region), 1)
@@ -118,7 +119,7 @@ def largest_region() -> str:
     return max(REGIONS, key=lambda key: pulls(key) * resort_run_calls(key))
 
 
-def room(ledger: list, now: datetime, by_hand: bool, region: str | None = None) -> tuple:
+def room(ledger: list, now: datetime, by_hand: bool, region: str | None = None, *, single: bool = False) -> tuple:
     """Whether another forecast run fits the day's allowance, and a line saying why.
 
     A scheduled run goes ahead until the service has actually refused requests; the ledger's rolling day is
@@ -126,8 +127,11 @@ def room(ledger: list, now: datetime, by_hand: bool, region: str | None = None) 
     refused, runs wait until the ledger shows a run's worth of room. A run started by hand always has to fit,
     with room left over. ``region`` is the one about to run; without it the last runs of any region are the guide."""
     use = summary(ledger, now)
-    recent = [row["calls"] for row in ledger[-3:]]
-    next_run = estimate(ledger, region) if region else sum(recent) / len(recent) if recent else TYPICAL_RUN_CALLS
+    if region:
+        next_run = resort_run_calls(region) if single else estimate(ledger, region)
+    else:
+        recent = [row["calls"] for row in ledger if not row.get("resort") and not row.get("reused")][-3:]
+        next_run = sum(recent) / len(recent) if recent else TYPICAL_RUN_CALLS
     limit = use["daily_limit"] * (BY_HAND_SHARE if by_hand else 1.0)
     fits = use["calls_24h"] + next_run <= limit
     told = (f"{use['calls_24h']:,} calls in the last 24 hours, about {next_run:,.0f} more for this run, "
@@ -139,10 +143,10 @@ def room(ledger: list, now: datetime, by_hand: bool, region: str | None = None) 
     return False, f"No room for a run: {told}."
 
 
-def gate(by_hand: bool, region: str | None = None, path: Path = LEDGER) -> int:
+def gate(by_hand: bool, region: str | None = None, path: Path = LEDGER, *, single: bool = False) -> int:
     """Print whether a run of ``region`` (the largest, by default) should go ahead and return 0 if so, 1 to skip."""
     ledger = json.loads(path.read_text()) if path.exists() else []
-    go, why = room(ledger, datetime.now(timezone.utc), by_hand, region or largest_region())
+    go, why = room(ledger, datetime.now(timezone.utc), by_hand, region or largest_region(), single=single)
     print(why)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:

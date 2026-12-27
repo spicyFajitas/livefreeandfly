@@ -54,6 +54,21 @@ Direct road, resort and avalanche feeds still need their providers. GitHub-only
 lift bundles and the preloaded offline avalanche bundle are disabled. Spreadsheet
 export may contact jsDelivr and falls back to CSV.
 
+Signed-in members can refresh just the displayed resort from **Mountain**
+or every region in `SNOW_REGIONS` from **Summary**. Cabin sends requests over
+`$SNOW_WORK/refresh.sock` to the running collector. Both containers need access
+to the same socket under the same user ID. The web mount can stay read-only.
+The collector runs one job at a time and allows one manual refresh attempt per
+resort per clock hour across all members. **Summary** reuses forecasts already
+requested that hour. Repeat clicks complete normally and read the saved files
+without changing their timestamps. The limit resets at the top of the hour.
+
+The collector checks `budget --by-hand` before reserving each manual build in
+`$SNOW_WORK/.cache/manual-<region>.json`. Reservations survive restarts and
+count even if a fetch fails. Resorts sharing a weather point can reuse model
+inputs fetched this hour. **Mountain** updates one resort and shows its own
+update time. Scheduled runs remain independent of the manual limit.
+
 ## Maintenance
 
 - Reproduce a bug with fictional data, add a case to [test.mjs](test.mjs) or

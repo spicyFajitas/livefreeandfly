@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { googleAuth } from './auth.mjs';
 import { openHouse } from './database.mjs';
-import { serveSnow } from './snow.mjs';
+import { serveSnow, snowRefresh } from './snow.mjs';
 import { formatCalendar } from '../cabin/supabase/functions/calendar/format.mts';
 import { serveBackup } from './backup.mjs';
 
@@ -75,6 +75,10 @@ export function cabin(db, origin, auth) {
           auth.logout(req, res);
           return json({});
         }
+        if (path === '/snow/refresh') {
+          if (!(await db.actor(id, () => true))) return send(401);
+          return await snowRefresh(send, (await body(req))?.target ?? '');
+        }
         if (path !== '/api') return send(404);
         const command = await body(req);
         const result = await db.write(auth.member(req), command);
@@ -107,6 +111,7 @@ export function cabin(db, origin, auth) {
       const email = await db.actor(id, (_tx, email) => email);
       if (path === '/session') return json({ email: email ?? null });
       if (!email) return send(401);
+      if (path === '/snow/refresh') return await snowRefresh(send);
       if (path.startsWith('/snow/')) return await serveSnow(path.slice(6), res, send);
       if (path === '/api') return json(await db.load(id));
       if (path === '/changes') {

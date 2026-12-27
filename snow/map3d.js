@@ -482,24 +482,28 @@ export async function createMap(container, data, {region, onSelect, elevation = 
 
   // ---------- forecast series and the storm window ----------
   const hoursUtc = data.resorts[0].hours_utc, total = hoursUtc.length;
+  // A single mountain refreshed after local midnight can start its hourly series a day later.
+  const hourOffsets = data.resorts.map((r) => (Date.parse(hoursUtc[0]) - Date.parse(r.hours_utc[0])) / 36e5);
   const nowMs = new Date(data.generated_utc).getTime();
   const nowIndex = Math.max(0, hoursUtc.findIndex((t) => new Date(t).getTime() >= nowMs));
   const rate = new Float32Array(total), snowLevel = new Float32Array(total);
   for (let i = 0; i < total; i++) {
-    let sum = 0, lv = 0, n = 0;
-    for (const r of data.resorts) {
-      const h = r.elevations.summit.hourly;
-      sum += h.snow_in[i] || 0;
-      if (h.snow_level_ft[i] != null) { lv += h.snow_level_ft[i] * 0.3048; n++; }
+    let sum = 0, count = 0, lv = 0, n = 0;
+    for (const [j, r] of data.resorts.entries()) {
+      const h = r.elevations.summit.hourly, at = i + hourOffsets[j];
+      if (at < 0 || at >= h.snow_in.length) continue;
+      count++;
+      sum += h.snow_in[at] || 0;
+      if (h.snow_level_ft[at] != null) { lv += h.snow_level_ft[at] * 0.3048; n++; }
     }
-    rate[i] = sum / data.resorts.length; snowLevel[i] = n ? lv / n : 9999;
+    rate[i] = count ? sum / count : 0; snowLevel[i] = n ? lv / n : 9999;
   }
   const storm = stormWindow(rate, nowIndex);
   const steps = storm.end - storm.start + 1, nowStep = nowIndex - storm.start;
   let level = elevation;
-  const series = () => data.resorts.map((r) => {
+  const series = () => data.resorts.map((r, j) => {
     const h = r.elevations[level].hourly, cum = new Float32Array(steps);
-    for (let i = 1; i < steps; i++) cum[i] = cum[i - 1] + (h.snow_in[storm.start + i - 1] || 0);
+    for (let i = 1; i < steps; i++) cum[i] = cum[i - 1] + (h.snow_in[storm.start + i - 1 + hourOffsets[j]] || 0);
     return cum;
   });
   let cumulative = series();

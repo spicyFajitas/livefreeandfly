@@ -802,9 +802,20 @@ def mend(now: datetime | None = None) -> list[str]:
     return mended
 
 
-def run(region: str, now: datetime | None = None) -> dict:
+def run(region: str, now: datetime | None = None, *, only: str | None = None,
+        reuse: set[str] | None = None) -> dict:
     """Forecast one region's mountains and publish ``forecast/<region>.json``, the index, the merged forecast, and
-    the region's archive file. If no mountain succeeds nothing is written."""
+    the region's archive file. A single resort update only replaces that resort in the existing region file."""
+    previous = read_region(region)
+    reuse = reuse or set()
+    if only is not None:
+        if only not in RESORTS or RESORTS[only].region != region:
+            raise SystemExit(f"unknown resort for {region}")
+        if not previous or not previous.get("resorts"):
+            raise SystemExit(f"no existing forecast for {region}")
+        targets = [RESORTS[only]]
+    else:
+        targets = config.resorts_in(region)
     now = pd.Timestamp(now or datetime.now(timezone.utc)).tz_convert("UTC").tz_localize(None).floor("h")
     first_request = len(cache.REQUESTS)
     snow_model, ratio_name = load_snow_model(region)
@@ -812,7 +823,9 @@ def run(region: str, now: datetime | None = None) -> dict:
     weights = load_weights(region)
     resorts, archive, failed = [], [], []
     hourly = {}
-    for resort in config.resorts_in(region):
+    for resort in targets:
+        if resort.key in reuse:
+            continue
         try:
             payload, rows = resort_forecast(resort, snow_model, corrections.get(resort.region), now, weights=weights)
             if "_verification" in payload:
@@ -827,11 +840,47 @@ def run(region: str, now: datetime | None = None) -> dict:
             print(f"{resort.name}: FAILED {type(error).__name__}: {error}", flush=True)
     stamp = now.to_pydatetime()
     ran = {**usage.of_run(cache.REQUESTS[first_request:]), "region": region}
+    if only is not None:
+        ran["resort"] = only
+    if reuse:
+        ran["reused"] = sorted(reuse)
     ledger_path = DATA / "archive" / "usage.json"
     if not resorts:
         usage.record(ran, stamp, ledger_path)      # what it asked for still counts against the allowance
         raise SystemExit(f"no resort forecast could be produced for {region}")
-    season_curves = add_season(resorts, now, read_region(region) or read_legacy())
+    if only is not None:
+        curves = add_season(resorts, now, previous)
+        updated = datetime.now(timezone.utc).strftime(STAMP)
+        replacement = resorts[0]
+        replacement.update(generated_utc=now.strftime(STAMP), published_utc=updated)
+        for i, old in enumerate(previous["resorts"]):
+            if old["key"] == only:
+                previous["resorts"][i] = replacement
+                break
+        else:
+            previous["resorts"].append(replacement)
+        previous["failed_resorts"] = [key for key in previous.get("failed_resorts", []) if key != only]
+        previous.setdefault("season_curves", {}).update(curves)
+        previous["usage"] = usage.summary(usage.record(ran, stamp, ledger_path), stamp)
+        # Keep the full run's clock and archive. The browser also needs to see edits between full runs.
+        previous["updated_utc"] = updated
+        write_whole(DATA / "forecast" / f"{region}.json", previous)
+        return previous
+    season_curves = add_season(resorts, now, previous or read_legacy())
+    if reuse:
+        # Keep the original forecast and observation timestamps for resorts skipped by Summary.
+        saved = {r["key"]: r for r in (previous or {}).get("resorts", [])}
+        by_key = {r["key"]: r for r in resorts}
+        for key in sorted(reuse):
+            if key not in saved:
+                failed.append(key)
+                continue
+            payload = saved[key]
+            for stamp_key in ("generated_utc", "published_utc"):
+                payload.setdefault(stamp_key, previous.get(stamp_key))
+            by_key[key] = payload
+        resorts = [by_key[r.key] for r in targets if r.key in by_key]
+        season_curves = {**(previous or {}).get("season_curves", {}), **season_curves}
     forecast = {"generated_utc": now.strftime("%Y-%m-%dT%H:00:00Z"),
                 "published_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "season_utc": now.strftime("%Y-%m-%dT%H:00:00Z"),

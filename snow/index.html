@@ -278,7 +278,7 @@ html.tabs #detail h3 span{color:var(--mark-dull)}
 html.tabs #detail .hhead{margin-top:30px}
 html.tabs #detail .hhead h3{flex:1;margin:0}
 /* The first section sits close under the pinned top, the same distance a chip jump lands it at. */
-html.tabs #detail .dtop + .outlook .hhead,html.tabs #detail .dtop + h3{margin-top:12px}
+html.tabs #detail .forecast-action + .outlook .hhead,html.tabs #detail .forecast-action + h3{margin-top:12px}
 /* The level picker pinned at the top is the only one in tabs; the copy beside Hourly is for the one-page layout. */
 html.tabs #detail .hhead .seg.tri{display:none}
 /* The Mountain tab's pickers have fully round ends, like the map's controls. */
@@ -292,40 +292,28 @@ html.tabs #detail .cams .shot img{width:104px;height:78px;border-radius:10px;dis
 html.tabs #detail .cams.big .shot img{width:100%;height:auto}
 html.tabs #detail .cams .what a{margin-top:4px}
 html.tabs #detail .season .shead b{font-size:0.9688rem;font-weight:650;color:var(--accent)}
-/* Daily in tabs, on a phone: beside the day is a box with the total and, under it, the night and day amounts; the
-   spread runs to its right; under both are four fixed columns for weather, temperature, wind and powder score.
-   There is no header row. The snow type is told by the color of the spread, not in words. */
-@media (max-width:720px){
-  /* The second grid row is exactly the bar and its scale; the first takes what is left of the card's height, so the
-     weather line sits a fixed 8px above the bar. */
-  html.tabs .srow{grid-template-columns:66px minmax(0,1fr) 88px;grid-template-rows:1fr auto;column-gap:12px;row-gap:8px;align-items:center;padding:10px 0}
-  /* The day: the weekday large across the top, and under it the weather icon beside the date's number. */
-  /* It is set so the weekday is level with the weather line and the icon and date are level with the bar. */
-  html.tabs .srow .d.cal{display:grid;width:58px;align-self:end;margin-bottom:11px;grid-template-columns:26px auto;column-gap:5px;row-gap:1px;align-items:center;justify-content:center;line-height:1.1}
-  html.tabs .srow .d.cal span{grid-column:1 / span 2;grid-row:1;display:block;text-align:center;font-size:1.4375rem;font-weight:700;letter-spacing:-.02em;line-height:1;color:var(--mark-dull)}
-  html.tabs .srow .d.cal .wx{grid-column:1;grid-row:2;line-height:0}
-  html.tabs .srow .d.cal .wx svg{width:26px;height:22px;color:var(--mark)}
-  html.tabs .srow .d.cal b{grid-column:2;grid-row:2;display:block;font-size:1.0625rem;font-weight:600;color:var(--mark-mid)}
-  /* The total is a card: the number large with its unit and ± small beside it, centered, and under it a white strip
-     split into the night and the day amounts. */
-  html.tabs .srow .tot{grid-column:3;grid-row:1 / span 2;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:7px 3px 3px;border-radius:11px;background:var(--wash)}
-  /* Every day's row is the same height, snow or none. */
-  html.tabs .srow .tot{min-height:66px;box-sizing:border-box}
-  html.tabs .srow.head + .srow{border-top:1px solid transparent}
-  html.tabs .srow .tot.none{padding-bottom:7px}
-  html.tabs .srow .tot .amt{text-align:center;white-space:nowrap;font-size:1.3125rem;font-weight:650;line-height:1;letter-spacing:-.01em}
-  html.tabs .srow .tot .amt .unit{font-size:0.7188rem;font-weight:500;letter-spacing:0;color:var(--mark-dull)}
-  html.tabs .srow .tot.none .amt{color:var(--mark-dull);font-weight:600}
-  html.tabs .srow .tot .num{display:inline-block;width:2ch;text-align:center;font-variant-numeric:tabular-nums}
-  html.tabs .srow .tot .amt > .num{width:auto;min-width:1.150em}
-  html.tabs .srow .tot .split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;border-radius:8px;background:var(--surface);font-size:0.75rem}
-  html.tabs .srow .tot .split span{justify-content:center;margin:0;padding:3px 0;gap:2px}
-  html.tabs .srow .tot .split span + span{border-left:1px solid var(--border)}
-  /* The foot of the bar's scale is level with the foot of the total card, and the weather line sits just above the bar. */
-  html.tabs .srow.day2 > .track{grid-column:2;grid-row:2;align-self:end}
-}
-/* The daily snow scale and spread use the same markup at every width. */
-.track.zero{height:31px;margin:0}
+/* Daily forecasts adapt to the space inside the Mountain panel. */
+html.tabs .days{container-type:inline-size}
+html.tabs .srow{grid-template-areas:"day weather total" "day snow total";grid-template-columns:60px minmax(0,1fr) clamp(90px,20cqi,110px);grid-template-rows:1fr auto;column-gap:12px;row-gap:8px;align-items:center;padding:10px 0}
+html.tabs .srow.head{display:none}
+html.tabs .srow.far{opacity:.55}
+html.tabs .srow .d.cal{display:grid;grid-area:day;align-self:end;margin-bottom:11px;grid-template-columns:26px auto;column-gap:5px;row-gap:1px;align-items:center;justify-content:center;line-height:1.1}
+html.tabs .srow .d.cal span{grid-column:1 / span 2;grid-row:1;display:block;text-align:center;font-size:1.4375rem;font-weight:700;letter-spacing:-.02em;line-height:1;color:var(--mark-dull)}
+html.tabs .srow .d.cal .wx{grid-column:1;grid-row:2;line-height:0}
+html.tabs .srow .d.cal .wx svg{width:26px;height:22px;color:var(--mark)}
+html.tabs .srow .d.cal b{grid-column:2;grid-row:2;display:block;font-size:1.0625rem;font-weight:600;color:var(--mark-mid)}
+html.tabs .srow .tot{grid-area:total;min-height:66px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:7px 3px 3px;border-radius:11px;background:var(--wash)}
+html.tabs .srow.head + .srow{border-top:1px solid transparent}
+html.tabs .srow .tot.none{padding-bottom:7px}
+html.tabs .srow .tot .amt{text-align:center;white-space:nowrap;font-size:1.3125rem;font-weight:650;line-height:1;letter-spacing:-.01em}
+html.tabs .srow .tot .amt .unit{font-size:0.7188rem;font-weight:500;letter-spacing:0;color:var(--mark-dull)}
+html.tabs .srow .tot.none .amt{color:var(--mark-dull);font-weight:600}
+html.tabs .srow .tot .num{display:inline-block;width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+html.tabs .srow .tot .amt > .num{width:auto;min-width:1.150em}
+html.tabs .srow .tot .split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;border-radius:8px;background:var(--surface);font-size:0.75rem}
+html.tabs .srow .tot .split span{justify-content:center;margin:0;padding:3px 0;gap:2px}
+html.tabs .srow .tot .split span + span{border-left:1px solid var(--border)}
+.track.zero{grid-area:snow;align-self:end;min-width:0;height:calc(22px + 1.1em);margin:0;font-size:clamp(.6875rem,1.4cqi,.8125rem)}
 .track.zero::before{left:0;right:0;top:0;height:18px;border-radius:4px;background:var(--wash)}
 .track.zero .fill{position:absolute;left:0;top:0;height:18px;min-width:8px;border-radius:4px}
 .track.zero .whisk{position:absolute;top:8px;height:2px;min-width:2px;background:var(--mark)}
@@ -334,23 +322,31 @@ html.tabs #detail .season .shead b{font-size:0.9688rem;font-weight:650;color:var
 .track.zero .mdl{position:absolute;top:5px;width:8px;height:8px;margin-left:-4px;box-sizing:border-box;border-radius:50%;background:var(--surface);border:1.5px solid var(--mark)}
 .track.zero .rainfill{position:absolute;left:0;top:0;width:100%;height:18px;overflow:visible;pointer-events:none}
 .track.zero .notch{position:absolute;top:0;width:1px;height:18px;background:var(--border)}
-.track.zero em{position:absolute;top:21px;transform:translateX(-50%);font-style:normal;font-size:0.5938rem;line-height:10px;color:var(--mark-dull);font-variant-numeric:tabular-nums}
+.track.zero em{position:absolute;top:22px;transform:translateX(-50%);font-style:normal;line-height:1.1;color:var(--mark-dull);font-variant-numeric:tabular-nums}
 .track.zero em:first-of-type{transform:none}
 .track.zero em:last-of-type{transform:translateX(-100%)}
-@media (max-width:720px){
-  /* Fixed columns, so the temperatures, winds and scores each start at the same place on every row. The weather's
-     icon is above the date, not on this line. */
-  html.tabs .srow .cond{grid-column:2;grid-row:1;align-self:end;grid-template-columns:54px 64px 46px;column-gap:0;justify-content:space-between;font-size:0.7812rem;line-height:16px}
-  html.tabs .srow .cond .sky{display:none}
-  html.tabs .srow .cond .wind svg{flex:none;width:18px}
-  /* Beside the spread there is room for the weather's icon but not its word. */
-  html.tabs .srow .cond .sky{font-size:0}
-  html.tabs .srow .cond .sky svg{width:19px;height:16px}
-  html.tabs .srow .cond .wind{gap:3px}
-  html.tabs .srow .d{grid-row:1 / span 2}
-  html.tabs .srow .cond .pscore{text-align:right}
-  html.tabs .srow.head{display:none}
-  html.tabs .srow.far{opacity:.55}
+html.tabs .srow .cond{grid-area:weather;align-self:end;grid-template-columns:repeat(3,max-content);column-gap:0;justify-content:space-between;font-size:.78125rem;line-height:16px}
+html.tabs .srow .cond .sky{display:none}
+html.tabs .srow .cond .wind svg{flex:none;width:18px}
+html.tabs .srow .cond .wind{gap:3px}
+html.tabs .srow .cond .pscore{text-align:right}
+@container (max-width:22rem){
+  html.tabs .srow{grid-template-areas:"day snow total" "weather weather weather";grid-template-columns:52px minmax(0,1fr) 88px;column-gap:8px}
+  html.tabs .srow .d.cal{margin-bottom:0;align-self:center}
+  .track.zero{align-self:center}
+}
+@container (max-width:17rem){
+  html.tabs .srow{grid-template-areas:"day total" "snow snow" "weather weather";grid-template-columns:1fr 1fr}
+}
+@container (min-width:44rem){
+  html.tabs .srow{grid-template-areas:"day snow total weather";grid-template-columns:64px minmax(0,1fr) clamp(100px,12cqi,120px) 44%;grid-template-rows:auto;column-gap:clamp(12px,2cqi,20px)}
+  html.tabs .srow.head{display:grid;padding:2px 0}
+  html.tabs .srow .d.cal{margin-bottom:0;align-self:center}
+  .track.zero{align-self:center}
+  html.tabs .srow .cond{align-self:center;grid-template-columns:1.25fr 1fr 1.15fr 3.5rem;column-gap:8px;font-size:clamp(.8125rem,1.55cqi,.90625rem)}
+  html.tabs .srow.head .cond{font-size:inherit}
+  html.tabs .srow .cond .sky{display:block}
+  html.tabs .srow .cond .sky svg{display:none}
 }
 html.tabs #detail .tiles.four{margin-bottom:10px}
 /* The Mountain and Avalanche tabs take the same colors. Their running text is a middle navy, since there is more of it to read. */
@@ -567,6 +563,13 @@ html.tabs .roadsheet:not(.open){transform:translateY(calc(100% + 36px + var(--ta
 .panel.summary .seg.tri{position:absolute;top:18px;right:12px}
 .panel.summary .gridfresh,.panel.summary .gridcap{padding-right:128px}
 .gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.forecast-action{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:10px;color:var(--mark-dull);font-size:0.8125rem}
+.summary .forecast-action{box-sizing:border-box;padding:0 14px 6px}
+@media(max-width:720px){html.tabs .summary .forecast-action{position:sticky;left:0;width:100vw}}
+.forecast-action button{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--wash);color:var(--mark);font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
+.forecast-action button::before{content:"↻";font-size:1.125rem;line-height:1}
+.forecast-action button:disabled{opacity:.6;cursor:wait}
+.forecast-action [role=status]:not(:empty){flex:1 1 135px}
 table.heat{border-collapse:separate;border-spacing:3px;width:100%;font-variant-numeric:tabular-nums;padding:4px 10px 8px}
 .heat th{font-size:0.6875rem;font-weight:600;color:var(--muted);text-align:center;padding:2px 0 4px;white-space:nowrap}
 /* In tabs the forecast's age sits under the Summary heading; the one-page layout has it at the top of the page. */
@@ -1701,6 +1704,7 @@ if ((navigator.standalone || matchMedia("(display-mode: standalone)").matches) &
     <div class="gridfresh meta" id="gridFresh"></div>
     <div class="gridcap"><span id="gridCap">Snow in inches, from 4 pm previous day</span><br><span id="gridHint">Tap a mountain for details</span></div>
     </div>
+    <div class="forecast-action"><button type="button" id="refreshAll">Refresh all forecasts</button><span role="status"></span></div>
     <div class="gridwrap"><table class="heat" id="heat"></table>
     <div class="legend" id="legend"></div></div>
   </div>
@@ -1974,7 +1978,7 @@ const MODEL_NAMES = {gfs_seamless: "GFS/HRRR", ecmwf_ifs025: "ECMWF", icon_seaml
 const BAR_FULL_IN = 24;
 const BINS = [[0.5, 0, "under ½"], [2, 1, "½–2"], [4, 2, "2–4"], [8, 3, "4–8"], [12, 4, "8–12"], [18, 5, "12–18"], [Infinity, 6, "18+"]];
 // Bumped whenever map3d.js changes, so browsers fetch the new copy.
-const BUILD = "290";
+const BUILD = "291";
 // The map's code is asked for now, alongside the forecast, so it is in hand by the time the map is built.
 for (const href of [`./map3d.js?v=${BUILD}`, "./vendor/three/build/three.module.min.js", "./vendor/three/examples/jsm/controls/OrbitControls.js"]) {
   document.head.appendChild(Object.assign(document.createElement("link"), {rel: "modulepreload", href}));
@@ -2790,8 +2794,8 @@ function futureDays(el) { return el.days.filter((d) => !d.past).slice(0, 14); }
 // Snow over the last three days: the hourly estimate summed over the 72 hours up to now.
 const RECENT_HOURS = 72;
 function lastThreeDays(resort, el) {
-  // Now is the hour the mountain's own region's forecast was worked out for (on Favorites, regions differ).
-  const now = new Date((regionFiles[regionOf(resort)] || data).generated_utc).getTime(), hours = resort.hours_utc;
+  // A manually refreshed mountain can be newer than the rest of its region.
+  const now = new Date(resort.generated_utc || (regionFiles[regionOf(resort)] || data).generated_utc).getTime(), hours = resort.hours_utc;
   const end = Math.max(0, hours.findIndex((t) => new Date(t).getTime() >= now));
   let total = 0;
   for (let i = Math.max(0, end - RECENT_HOURS); i < end; i++) total += el.hourly.snow_in[i] || 0;
@@ -2829,15 +2833,23 @@ function renderHeadline() {
   $("headline").innerHTML = (w.next72.snow_in || 0) < 0.5 ? `${name}: no snow of note in the next three days`
     : `${name}: <b>${inches(w.next72.snow_in)} ${LEN()}</b>${pm(w.next72)} in the next three days`;
   $("headline").title = `At the ${where}, ${height(el.elevation_ft)}`;
+  $("gridFresh").innerHTML = forecastAge();
+  if ($("detailFresh")) { $("detailFresh").innerHTML = forecastAge(mountain(selected)); fitHead(); }
+  $("meta").innerHTML = forecastAge(home);
+}
+
+function forecastAge(resort = null) {
+  const key = resort ? regionOf(resort) : place();
+  const file = regionFiles[key] || data;
   // generated_utc is the hour the forecast is worked out for; published_utc is when the run actually finished.
-  const made = new Date(data.published_utc || data.generated_utc), age = (Date.now() - made) / 36e5;
+  const made = new Date(resort?.published_utc || file.published_utc || file.generated_utc), age = (Date.now() - made) / 36e5;
   // When something was last updated is told in the reader's own time and calendar day, wherever they are. Everything
   // about the weather itself is told in the time at the mountains.
   const dayOf = (date) => date.toLocaleDateString("en-CA");
   const when = `${dayOf(made) === dayOf(new Date()) ? "today" : made.toLocaleDateString("en-US", {weekday: "short"})} ${localClock(made)}`;
   // The time is grey while the forecast is on schedule, yellow once an update has been missed, and red after two.
   // Each step allows an hour on top of the region's update interval, for a late start and the run itself.
-  const every = (index && index.regions[place()] && index.regions[place()].every_h) || UPDATE_EVERY_H;
+  const every = index?.regions[key]?.every_h || UPDATE_EVERY_H;
   const missed = age <= every + 1 ? 0 : age <= 2 * every + 1 ? 1 : 2;
   const stamp = `<span class="${["", "late", "stale"][missed]}" title="${missed ? `${Math.round(age)} hours old; a new forecast is due every ${every} hours` : `A new forecast is due every ${every} hours`}">${when}</span>`;
   // A region that could not be opened (see setRegion) is said under the time, until another region opens.
@@ -2850,10 +2862,10 @@ function renderHeadline() {
   // arrives is not taken for it (and nothing under the line moves).
   const wait = !regionPending ? "" : regionPending === FAVORITES ? "Loading the forecasts for your favorites…" : `Loading the ${esc(REGIONS[regionPending].name)} forecast…`;
   // A saved copy says so in a line no longer than the usual one: "Not updated since today 1:13 PM".
-  freshNote = wait || (offlineCopy ? (navigator.onLine ? `<span class="warn">Not updated</span> since ${stamp}` : `<span class="warn">Offline.</span> Forecasts from ${stamp}`) : `Forecasts updated ${stamp}`) + miss;
-  $("gridFresh").innerHTML = freshNote;
-  if ($("detailFresh")) { $("detailFresh").innerHTML = freshShort(); fitHead(); }
-  $("meta").innerHTML = freshNote;
+  const note = offlineCopy ? (navigator.onLine ? `<span class="warn">Not updated</span> since ${stamp}` :
+    `<span class="warn">Offline.</span> ${resort ? "From" : "Forecasts from"} ${stamp}`) :
+    `${resort ? "Updated" : "Forecasts updated"} ${stamp}`;
+  return wait || note + miss;
 }
 
 // Favorites with two or more to order can be put in order by holding a mountain and dragging it (see holdToMove).
@@ -3233,7 +3245,7 @@ function dayBar(p, withRange, fromZero, rain = 0) {
     parts += total >= 0.05 ? `<i class="fill" style="width:${at(total)}%;background:${snowColor(p.slr)}"></i>` : "";
     if (p.pm_in != null && total >= 0.5) parts += `<i class="whisk" style="left:${at(total - p.pm_in)}%;width:${(at(total + p.pm_in) - at(total - p.pm_in)).toFixed(1)}%"></i>`;
     for (const v of Object.values(p.models || {})) if (v != null) parts += `<i class="mdl" style="left:${at(v)}%"></i>`;
-    const scale = [0, 1, 2, 3, 4].map((q) => `<em style="left:${25 * q}%">${Math.round(asLen(BAR_FULL_IN * q / 4))}</em>`).join("");
+    const scale = [0, 1, 2, 3, 4].map((q) => `<em style="left:${25 * q}%">${Math.round(asLen(BAR_FULL_IN * q / 4))}</em>`).join(" ");
     return `<div class="track zero">${[1, 2, 3].map((q) => `<i class="notch" style="left:${25 * q}%"></i>`).join("")}${parts}${scale}</div>`;
   }
   let marks = "";
@@ -4310,10 +4322,6 @@ window.addEventListener("resize", () => {
   clearTimeout(refit);
   refit = setTimeout(() => { if (data && Math.abs($("detail").clientWidth - fitted) > 40) renderDetail(); }, 200);
 });
-// The line saying how old the forecast is, as last written by the headline; the Region and Mountain tabs both show it.
-let freshNote = "";
-// Beside the elevations there is less room than over the summary, so the Mountain tab's line drops "Forecasts".
-const freshShort = () => freshNote.replace("Forecasts updated ", "Updated ").replace("Forecasts from ", "From ");
 // The Mountain tab's title and the line under it stop short of the elevations beside them: a name too long for the
 // phone it is on is set smaller, half a pixel at a time, until it clears them (never under 11px), and the line
 // under it likewise (never under 10.5px).
@@ -4356,10 +4364,11 @@ function renderDetail() {
   const g = timeline(resort, el);
   const toggle = ["summit", "mid", "base"].map((key) => `<button data-el="${key}" aria-pressed="${key === elevation}">${key[0].toUpperCase() + key.slice(1)}</button>`).join("");
   $("detail").innerHTML = `<div class="dtop${LOGO_MARKS.has(resort.key) ? ` marked" style="--logo:url(logos/${LOGO_SHARED[resort.key] || resort.key}.png)${LOGO_PLACE[resort.key] ? `;--logo-x:${LOGO_PLACE[resort.key][0]}px;--logo-y:${LOGO_PLACE[resort.key][1]}px;--logo-size:${LOGO_PLACE[resort.key][2]}px` : ""}` : ""}"><div class="dhead"><div class="who"><h2><label class="mtnpick">${esc(headName(resort.name))}${classicTag(resort.key)}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500 6 6l4.500-4.500"/></svg><select id="mtnPick" aria-label="Mountain">${here().some((r) => r.key === resort.key) ? "" : `<option value="${resort.key}" selected>${esc(resort.name)}</option>`}${byPass().map(([pass, list]) => { const options = list.map((r) => `<option value="${r.key}"${r.key === resort.key ? " selected" : ""}>${esc(r.name)}</option>`).join(""); return pass ? `<optgroup label="${esc(pass)}">${options}</optgroup>` : options; }).join("")}</select></label>${resort.kind === "backcountry" ? `<span data-avy="${resort.key}" data-form="icon"></span>` : ""}</h2>
-      <span class="meta dfresh" id="detailFresh">${freshShort()}</span>
+      <span class="meta dfresh" id="detailFresh">${forecastAge(resort)}</span>
       <span>${tabbed() ? "" : `${height(el.elevation_ft)}${resort.kind === "backcountry" && elevation === "base" ? " trailhead" : ""} · `}${star(resort.key)}${tabbed() && underName(resort) ? ` · <span class="under">${esc(underName(resort))}</span>` : ""}</span></div>
       ${tabbed() ? `<div class="lvlft" aria-hidden="true">${["summit", "mid", "base"].map((key) => `<span${key === elevation ? ' class="on"' : ""}>${height(resort.elevations[key].elevation_ft)}</span>`).join("")}</div>` : ""}<div class="seg tri" role="group" aria-label="Elevation">${toggle}</div></div>
     <nav class="jump" id="jump" aria-label="Sections"></nav></div>
+    <div class="forecast-action"><button type="button" id="refreshResort">Refresh ${esc(resort.name)}</button><span role="status"></span></div>
     ${outlook(resort)}
     <h3 data-sec="Daily">Daily</h3>
     ${resort.kind === "backcountry" ? `<div class="tiles four">${tile("Next 24 h", w.next24)}${tile("Next 3 days", w.next72)}${tile("Days 4–5", w.days4to5)}${tile("Days 6–10", w.days6to10)}</div>` : ""}
@@ -4381,6 +4390,8 @@ function renderDetail() {
       <div class="key" style="column-gap:14px"><span class="sw"><i style="height:11px;border-radius:2px;border:.75px solid var(--mark-dull);background:repeating-linear-gradient(45deg,var(--mark-dull) 0 1.4px,transparent 1.4px 4px)"></i>rain at this height, snow higher up</span><span>wind strip shows gusts</span></div></details>` : ""}
     ${measured(resort)}${webcams(resort)}`;
   for (const b of $("detail").querySelectorAll("[data-outlook]")) b.addEventListener("click", () => { outlookShift = +b.dataset.outlook; renderDetail(); });
+  $("refreshResort").addEventListener("click", () => requestForecast(resort));
+  showRefreshState();
   fillJump("jump", $("detail"));
   fitHead();
   loadLifts(resort);
@@ -6994,32 +7005,33 @@ async function openSavedFirst() {
   for (const key of Object.keys(regionLoads)) delete regionLoads[key];
   return openForecast();
 }
-// Reads every loaded region afresh. True once it has; false when the signal would not carry it, and then the page
-// says its forecasts are not updated and the reading is tried again (see the timer below).
-function refreshForecast() {
+// A manual Mountain refresh only needs the file for the mountain that was selected at the time of the tap.
+function refreshForecast(only = null) {
   return refreshing ||= (async () => {
     try {
       // Each region is read on its own, so one that will not load does not hold the others back. The list of
       // regions is read alongside: it says which collector's branch each region is on now, and a region found to
       // have moved is read again from where it went, never kept from the branch it left.
-      const keys = Object.keys(regionFiles), asked = keys.map(regionBranch);
+      const keys = only ? [only] : Object.keys(regionFiles), asked = keys.map(regionBranch);
       const [fresh, ...got] = await Promise.all([liveIndex().catch(() => null), ...keys.map((key) => regionFile(key).catch(() => null))]);
       if (fresh) index = fresh;
       await Promise.all(keys.map(async (key, n) => { if (regionBranch(key) !== asked[n]) got[n] = await regionFile(key).catch(() => null); }));
       let changed = false;
       keys.forEach((key, n) => {
         if (!got[n]) return;
-        if (got[n].published_utc !== regionFiles[key].published_utc) changed = true;
+        if (!regionFiles[key] || got[n].published_utc !== regionFiles[key].published_utc ||
+            got[n].updated_utc !== regionFiles[key].updated_utc) changed = true;
         regionFiles[key] = got[n]; saveCopy(`forecast/${key}`, got[n]);
       });
       // A favorite whose region was not on the phone (or would not load) was left off the Favorites list while
       // still starred. Its region is read now, and the list drawn again with it.
-      const absent = missingFavorites();
+      const absent = only ? [] : missingFavorites();
       if (absent.length && (await Promise.all(absent.map((key) => loadRegion(key)))).some(Boolean)) changed = true;
       const failed = keys.filter((key, n) => !got[n]), here = failed.includes(place());
       const was = offlineCopy;
       // Still to do while any region is unread; the page says "not updated" only for the region on screen.
-      stale = failed.length > 0; offlineCopy = here;
+      stale = failed.length > 0 || (only !== null && stale);
+      if (!only || only === place()) offlineCopy = here;
       if (changed) {
         mergeRegions();
         if (rendered) {
@@ -7032,11 +7044,75 @@ function refreshForecast() {
       if (avySavedCopy && rendered && !failed.length) freshAvalanches();
       return !failed.length;
     } catch (error) {
-      if (!offlineCopy) { offlineCopy = true; if (rendered) { try { renderHeadline(); } catch (e) { console.error(e); } } }
+      if ((!only || only === place()) && !offlineCopy) { offlineCopy = true; if (rendered) { try { renderHeadline(); } catch (e) { console.error(e); } } }
       return false;
     } finally { refreshing = null; }
   })();
 }
+let manualBusy = false, refreshMessage = "", clearRefreshMessage;
+function showRefreshState() {
+  for (const row of document.querySelectorAll(".forecast-action")) {
+    row.querySelector("button").disabled = manualBusy;
+    const status = row.querySelector("[role=status]");
+    if (status.textContent !== refreshMessage) status.textContent = refreshMessage;
+  }
+}
+
+async function collectorState(target) {
+  const options = {cache: "no-store", signal: within(10000)};
+  if (target) Object.assign(options, {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({target})
+  });
+  const response = await fetch("refresh", options);
+  if (response.status === 401) throw new Error("Sign in to Cabin again to refresh.");
+  if (!response.ok) throw new Error("Forecast refresh unavailable. Try again later.");
+  return response.json();
+}
+
+async function requestForecast(resort = null) {
+  if (manualBusy) return;
+  clearTimeout(clearRefreshMessage);
+  manualBusy = true;
+  const all = !resort, label = all ? "all regions" : resort.name;
+  refreshMessage = `Refreshing ${label}…`;
+  showRefreshState();
+  try {
+    const states = await collectorState(all ? "all" : `resort:${resort.key}`);
+    // The collector knows every configured region, including ones this device has never opened.
+    const keys = Object.keys(states);
+    const pending = () => keys.filter((key) => ["queued", "running"].includes(states[key]));
+    for (let waiting = pending(); waiting.length; waiting = pending()) {
+      if (all) {
+        refreshMessage = `Refreshing forecasts… ${keys.length - waiting.length} of ${keys.length} complete.`;
+        showRefreshState();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      const latest = await collectorState();
+      for (const key of waiting) states[key] = latest[key];
+    }
+    const issues = [];
+    for (const key of keys) {
+      if (["updated", "cached"].includes(states[key])) continue;
+      const what = {partial: "Some mountains missing", limited: "Insufficient API budget"}[states[key]] || "Refresh failed";
+      issues.push(`${what} for ${resort?.name || REGIONS[key]?.name || key}.`);
+    }
+    if (keys.some((key) => ["updated", "cached", "partial"].includes(states[key]))) {
+      // Do not join a read that started before the collector published the new files.
+      if (refreshing) await refreshing;
+      if (!await refreshForecast(all ? null : regionOf(resort))) issues.push("Couldn’t load the new forecast. Try reloading.");
+    }
+    refreshMessage = issues.join(" ") || (all ? "Forecast refresh complete." : `${label} refresh complete.`);
+  } catch (error) {
+    refreshMessage = !navigator.onLine ? "Offline. Reconnect to refresh." :
+      error instanceof TypeError || error.name === "TimeoutError" ? "Couldn’t reach the collector. Try again." : error.message;
+  } finally {
+    manualBusy = false;
+    showRefreshState();
+    clearRefreshMessage = setTimeout(() => { refreshMessage = ""; showRefreshState(); }, 15000);
+  }
+}
+$("refreshAll").addEventListener("click", () => requestForecast());
+
 // The regions of favorites that are not loaded: each favorite in one of them is starred but missing from Favorites.
 const missingFavorites = () => index ? [...new Set(knownFavorites().map(regionOf))].filter((key) => !regionFiles[key]) : [];
 // The avalanche centers are asked again, past the answers held for ten minutes.

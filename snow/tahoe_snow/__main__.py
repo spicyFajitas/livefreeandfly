@@ -4,8 +4,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from tahoe_snow import grade, pipeline, usage
-from tahoe_snow.config import DATA, REGIONS
+from tahoe_snow import cache, grade, pipeline, usage
+from tahoe_snow.config import DATA, REGIONS, RESORTS
 
 ARCHIVE_DAYS = 21
 
@@ -30,6 +30,11 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="fetch, forecast, and write one region's data file (every region by default)")
     run.add_argument("region", nargs="?", choices=list(REGIONS))
+    run.add_argument("--fresh", action="store_true", help="refresh model inputs older than the current clock hour")
+    selection = run.add_mutually_exclusive_group()
+    selection.add_argument("--resort", choices=list(RESORTS), help="update only this resort in its regional forecast")
+    selection.add_argument("--reuse", nargs="+", choices=list(RESORTS), default=[],
+                           help="keep these resort forecasts while refreshing the rest of the region")
     sub.add_parser("due", help="print the region whose forecast is most overdue, or nothing if none is due")
     sub.add_parser("failed", help="note that a region's build failed, so it waits before it is tried again"
                    ).add_argument("region", choices=list(REGIONS))
@@ -45,13 +50,19 @@ def main() -> int:
     scoring.add_argument("folders", nargs="+", type=Path, help="folders that hold an archive/ of forecasts")
     budget = sub.add_parser("budget", help="exit 1 if another forecast run does not fit the allowance")
     budget.add_argument("--by-hand", action="store_true", help="hold the run to the stricter rule for runs by hand")
+    budget.add_argument("--single", action="store_true", help="estimate one resort's weather pull")
     budget.add_argument("region", nargs="?", choices=list(REGIONS), help="the region about to run (default: largest)")
     args = parser.parse_args()
     if args.command == "run":
+        if args.resort and args.region != RESORTS[args.resort].region:
+            parser.error("specify the region containing the selected resort")
+        if any(RESORTS[key].region != args.region for key in args.reuse):
+            parser.error("specify the region containing all reused resorts")
+        cache.REFRESH_FORECASTS = args.fresh
         failed = []
         for key in [args.region] if args.region else REGIONS:
             try:
-                pipeline.run(key)
+                pipeline.run(key, only=args.resort, reuse=set(args.reuse))
             except SystemExit as error:
                 failed.append(f"{key}: {error}")
         if failed:
@@ -72,7 +83,7 @@ def main() -> int:
         result = grade.run(args.folders, args.out)
         print(f"{len(result['rows'])} lead days graded")
     elif args.command == "budget":
-        return usage.gate(args.by_hand, args.region)
+        return usage.gate(args.by_hand, args.region, single=args.single)
     else:
         print(f"removed {prune(args.days)} archived forecasts")
     return 0
